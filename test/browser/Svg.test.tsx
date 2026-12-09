@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { createRoot, extend } from '@react-three/fiber/legacy'
 import { Mesh, MeshBasicMaterial, Object3D, PerspectiveCamera, ShapeGeometry, WebGLRenderer } from 'three'
-import { afterEach, beforeEach, describe, expect, test } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { Svg, type SvgProps } from '../../src/core/Helpers/Svg/Svg'
 
 // #2137: a user's renderOrder must not be discarded; paths count up from it.
@@ -71,4 +71,27 @@ describe('Svg (#2137)', () => {
       5, 101, 7, 103,
     ])
   })
+})
+
+test('renders a filled path with a hole without the SVGLoader deprecation warning (#2929)', async () => {
+  const src =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">' +
+    '<path d="M0 0H10V10H0Z M2 2V8H8V2Z" fill="red" />' +
+    '</svg>'
+  const warn = vi.spyOn(console, 'warn')
+  const ref = React.createRef<Object3D>()
+  try {
+    await root.render(
+      <React.Suspense fallback={null}>
+        <Svg ref={ref} src={src} />
+      </React.Suspense>
+    )
+    await expect.poll(() => ref.current?.children[0]?.children.length).toBe(1)
+    const mesh = ref.current!.children[0].children[0] as Mesh<ShapeGeometry>
+    expect(mesh.geometry.parameters.shapes).toHaveProperty('holes.length', 1)
+    expect(mesh.geometry.index?.count).toBeGreaterThan(0)
+    expect(warn).not.toHaveBeenCalledWith(expect.stringContaining('SVGLoader: createShapes() is deprecated'))
+  } finally {
+    warn.mockRestore()
+  }
 })

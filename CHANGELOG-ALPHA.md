@@ -502,6 +502,13 @@ needs a stencil buffer as well (`gl={{ stencil: true }}`).
 
 ### Bug Fixes
 
+#### `Svg` no longer logs the Three.js fill deprecation warning (#2929)
+
+`Svg` calls `ShapePath.toShapes()` to build its fill meshes on Three.js r185 and later. Filled paths
+keep their holes, and fills and strokes keep their document order.
+
+**Files changed:** `src/core/Helpers/Svg/Svg.tsx`, `test/browser/Svg.test.tsx`
+
 #### `Outlines` from the root entry is the WebGPU implementation (#2803, #2818)
 
 The root and `/experimental` entries exported the GLSL `Outlines`, a `ShaderMaterial` that the
